@@ -1,0 +1,36 @@
+𝗪𝗵𝗮𝘁 𝗶𝘀 𝗮 𝗖𝗹𝗮𝘂𝗱𝗲 𝗦𝗸𝗶𝗹𝗹 𝗮𝗻𝗱 𝗛𝗼𝘄 𝘁𝗼 𝗕𝘂𝗶𝗹𝗱 𝗢𝗻𝗲?
+
+A Claude Skill works like a saved recipe for recurring AI tasks. Instead of retyping rules when you polish an email, plan meals, or tidy meeting notes, you store your instructions in a folder.
+
+Each skill centers on a SKILL.md file with step-by-step guidance for Claude, plus optional templates, examples, or checklists.
+
+When you send a prompt, Claude scans your skills' names and descriptions. On a match, it loads the skill and applies the rules automatically, keeping everyday chats free of extra setup.
+
+𝗛𝗼𝘄 𝘁𝗼 𝗕𝘂𝗶𝗹𝗱 𝗬𝗼𝘂𝗿 𝗢𝘄𝗻 𝗦𝗸𝗶𝗹𝗹
+
+No coding required, just a text editor and clear instructions.
+
+𝟭. 𝗣𝗶𝗰𝗸 𝗢𝗻𝗲 𝗘𝘃𝗲𝗿𝘆𝗱𝗮𝘆 𝗥𝗼𝘂𝘁𝗶𝗻𝗲
+
+Focus on one repeatable job rather than bundling unrelated tasks. A skill for refining email drafts triggers more reliably than a broad "writing helper."
+
+𝟮. 𝗖𝗿𝗲𝗮𝘁𝗲 𝘁𝗵𝗲 𝗦𝗸𝗶𝗹𝗹 𝗙𝗼𝗹𝗱𝗲𝗿
+
+Make a folder named for the task, such as refine-email/, and put SKILL.md inside. Add an assets/ subfolder if you have reusable templates, sample drafts, or sign-off blocks.
+
+𝟯. 𝗔𝗱𝗱 𝗧𝗿𝗶𝗴𝗴𝗲𝗿 𝗖𝘂𝗲𝘀 𝗮𝘁 𝘁𝗵𝗲 𝗧𝗼𝗽
+
+Start SKILL.md with YAML frontmatter containing a name and description. Claude uses the description to decide when to load the skill, so include natural phrases like "polish this email," "make this sound friendlier," or "tighten up this draft."
+
+𝟰. 𝗪𝗿𝗶𝘁𝗲 𝗖𝗹𝗲𝗮𝗿 𝗜𝗻𝘀𝘁𝗿𝘂𝗰𝘁𝗶𝗼𝗻𝘀 𝗮𝗻𝗱 𝗧𝗲𝘀𝘁 𝘁𝗵𝗲 𝗦𝗸𝗶𝗹𝗹
+
+Below the frontmatter, spell out how Claude should handle the task across four areas:
+- 𝗗𝗲𝗳𝗶𝗻𝗲 𝘁𝗵𝗲 𝘁𝗼𝗻𝗲: State the voice you want, such as warm and polite or short and direct, instead of vague asks like "make it better."
+- 𝗦𝗲𝘁 𝗰𝗹𝗲𝗮𝗿 𝗯𝗼𝘂𝗻𝗱𝗮𝗿𝗶𝗲𝘀: List facts that must stay intact (names, dates, amounts, specific requests) and filler you want cut (wordy intros, extra apologies).
+- 𝗦𝗽𝗲𝗰𝗶𝗳𝘆 𝘁𝗵𝗲 𝗳𝗼𝗿𝗺𝗮𝘁: Define layout choices, such as adding a subject line, keeping paragraphs brief, or using bullets for action items.
+- 𝗜𝗻𝗰𝗹𝘂𝗱𝗲 𝗲𝘅𝗮𝗺𝗽𝗹𝗲𝘀: Pair a rough draft with your ideal result so Claude sees the exact editing bar you expect.
+
+Drop the folder into Claude's skills directory or upload it in settings. Run a few real prompts and tweak the rules if the output misses the mark.
+
+𝗘𝘅𝗮𝗺𝗽𝗹𝗲: https://github.com/roman-vidayko/articles/blob/main/a006/content/refine-email/SKILL.md
+𝗢𝗿𝗶𝗴𝗶𝗻𝗮𝗹 𝗮𝗿𝘁𝗶𝗰𝗹𝗲: https://github.com/roman-vidayko/articles/blob/main/a006/content/claude-skill-how-to.md
