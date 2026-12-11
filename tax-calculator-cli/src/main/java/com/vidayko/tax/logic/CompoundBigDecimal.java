@@ -11,57 +11,48 @@ public class CompoundBigDecimal implements Comparable<CompoundBigDecimal> {
 
   @JsonValue
   @Getter
-  private BigDecimal value;
+  private final BigDecimal value;
 
-  private final int SCALE = 2;
+  private static final int SCALE = 2;
 
-  private final RoundingMode ROUNDING_MODE = RoundingMode.HALF_UP;
+  private static final RoundingMode ROUNDING_MODE = RoundingMode.HALF_UP;
 
-  public static final CompoundBigDecimal ZERO = new CompoundBigDecimal(new BigDecimal("0.0")).scale();
+  public static final CompoundBigDecimal ZERO = new CompoundBigDecimal(BigDecimal.ZERO);
 
   public CompoundBigDecimal(String literal) {
-    this.value = new BigDecimal(literal);
-    scale();
+    this(new BigDecimal(literal));
   }
 
   public CompoundBigDecimal(BigDecimal value) {
-    this.value = value;
-    scale();
+    this.value = Objects.requireNonNull(value, "value").setScale(SCALE, ROUNDING_MODE);
   }
 
   public CompoundBigDecimal(long value) {
-    this.value = BigDecimal.valueOf(value);
-    scale();
+    this(BigDecimal.valueOf(value));
   }
 
   public CompoundBigDecimal(double value) {
-    this.value = BigDecimal.valueOf(value);
-    scale();
-  }
-
-  private CompoundBigDecimal scale() {
-    value.setScale(SCALE, ROUNDING_MODE);
-    return this;
+    this(BigDecimal.valueOf(value));
   }
 
   public CompoundBigDecimal add(CompoundBigDecimal other) {
-    return new CompoundBigDecimal(this.value.add(other.value)).scale();
+    return new CompoundBigDecimal(value.add(other.value));
   }
 
   public CompoundBigDecimal subtract(CompoundBigDecimal other) {
-    return new CompoundBigDecimal(this.value.subtract(other.value)).scale();
+    return new CompoundBigDecimal(value.subtract(other.value));
   }
 
   public CompoundBigDecimal multiply(CompoundBigDecimal other) {
-    return new CompoundBigDecimal(this.value.multiply(other.value)).scale();
+    return new CompoundBigDecimal(value.multiply(other.value));
   }
 
   public CompoundBigDecimal divide(CompoundBigDecimal other) {
-    return new CompoundBigDecimal(this.value.divide(other.value, SCALE, ROUNDING_MODE)).scale();
+    return new CompoundBigDecimal(value.divide(other.value, SCALE, ROUNDING_MODE));
   }
 
   public CompoundBigDecimal abs() {
-    return new CompoundBigDecimal(this.value.abs());
+    return new CompoundBigDecimal(value.abs());
   }
 
   @Override
