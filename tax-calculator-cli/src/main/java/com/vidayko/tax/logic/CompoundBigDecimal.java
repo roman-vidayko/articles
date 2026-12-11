@@ -1,88 +1,106 @@
+/*
+ * Copyright (c) 2026 Roman Vidayko
+ * www.linkedin.com/in/roman-vidayko
+ */
+
 package com.vidayko.tax.logic;
 
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Comparator;
 import java.util.Objects;
 import lombok.Getter;
 
-public class CompoundBigDecimal implements Comparable<CompoundBigDecimal> {
+public final class CompoundBigDecimal implements Comparable<CompoundBigDecimal> {
 
   @JsonValue
   @Getter
-  private BigDecimal value;
+  private final BigDecimal value;
 
-  private final int SCALE = 2;
+  private static final int SCALE = 2;
 
-  private final RoundingMode ROUNDING_MODE = RoundingMode.HALF_UP;
+  private static final int CALCULATION_SCALE = 8;
 
-  public static final CompoundBigDecimal ZERO = new CompoundBigDecimal(new BigDecimal("0.0")).scale();
+  private static final RoundingMode ROUNDING_MODE = RoundingMode.HALF_UP;
+
+  public static final CompoundBigDecimal ZERO = new CompoundBigDecimal(BigDecimal.ZERO);
 
   public CompoundBigDecimal(String literal) {
-    this.value = new BigDecimal(literal);
-    scale();
+    this(new BigDecimal(literal));
   }
 
   public CompoundBigDecimal(BigDecimal value) {
-    this.value = value;
-    scale();
+    this(value, SCALE);
+  }
+
+  private CompoundBigDecimal(BigDecimal value, int scale) {
+    this.value = Objects.requireNonNull(value, "value").setScale(scale, ROUNDING_MODE);
   }
 
   public CompoundBigDecimal(long value) {
-    this.value = BigDecimal.valueOf(value);
-    scale();
+    this(BigDecimal.valueOf(value));
   }
 
   public CompoundBigDecimal(double value) {
-    this.value = BigDecimal.valueOf(value);
-    scale();
-  }
-
-  private CompoundBigDecimal scale() {
-    value.setScale(SCALE, ROUNDING_MODE);
-    return this;
+    this(BigDecimal.valueOf(value));
   }
 
   public CompoundBigDecimal add(CompoundBigDecimal other) {
-    return new CompoundBigDecimal(this.value.add(other.value)).scale();
+    Objects.requireNonNull(other, "other");
+    return new CompoundBigDecimal(value.add(other.value), CALCULATION_SCALE);
   }
 
   public CompoundBigDecimal subtract(CompoundBigDecimal other) {
-    return new CompoundBigDecimal(this.value.subtract(other.value)).scale();
+    Objects.requireNonNull(other, "other");
+    return new CompoundBigDecimal(value.subtract(other.value), CALCULATION_SCALE);
   }
 
   public CompoundBigDecimal multiply(CompoundBigDecimal other) {
-    return new CompoundBigDecimal(this.value.multiply(other.value)).scale();
+    Objects.requireNonNull(other, "other");
+    return new CompoundBigDecimal(value.multiply(other.value), CALCULATION_SCALE);
   }
 
   public CompoundBigDecimal divide(CompoundBigDecimal other) {
-    return new CompoundBigDecimal(this.value.divide(other.value, SCALE, ROUNDING_MODE)).scale();
+    Objects.requireNonNull(other, "other");
+    return new CompoundBigDecimal(value.divide(other.value, CALCULATION_SCALE, ROUNDING_MODE),
+        CALCULATION_SCALE);
   }
 
   public CompoundBigDecimal abs() {
-    return new CompoundBigDecimal(this.value.abs());
+    return new CompoundBigDecimal(value.abs(), value.scale());
+  }
+
+  public CompoundBigDecimal round() {
+    return new CompoundBigDecimal(value, SCALE);
   }
 
   @Override
   public int compareTo(CompoundBigDecimal other) {
-    return Comparator.<BigDecimal>naturalOrder().compare(this.value, other.value);
+    Objects.requireNonNull(other, "other");
+    return this.value.compareTo(other.value);
   }
 
   @Override
   public boolean equals(Object o) {
-    if (this == o) return true;
-    if (!(o instanceof CompoundBigDecimal)) return false;
+    if (this == o) {
+      return true;
+    }
+    if (!(o instanceof CompoundBigDecimal)) {
+      return false;
+    }
 
     final CompoundBigDecimal other = (CompoundBigDecimal) o;
-    return  (this.value == null && other.value == null)
-        || (this.value != null && other.value != null
-        && this.value.compareTo(other.value) == 0);
+    return Objects.compare(this.value, other.value, BigDecimal::compareTo) == 0;
   }
 
   @Override
   public int hashCode() {
-    return Objects.hashCode(value);
+    return value == null ? 0 : value.stripTrailingZeros().hashCode();
+  }
+
+  @Override
+  public String toString() {
+    return value.toPlainString();
   }
 
 }
