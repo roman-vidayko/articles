@@ -16,10 +16,10 @@ public class Operation {
   private long quantity;
 
   public boolean isBuy() {
-    return type.equals(OperationType.BUY);
+    return OperationType.BUY == type;
   }
 
   public boolean isSell() {
-    return type.equals(OperationType.SELL);
+    return OperationType.SELL == type;
   }
 }

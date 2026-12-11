@@ -11,9 +11,17 @@ public class TaxRecord {
   private BigDecimal tax;
 
   public TaxRecord(BigDecimal tax) {
-    this.tax = tax == null
-        ? null
-        : tax.setScale(1, RoundingMode.HALF_UP);
+    this.tax = normalizeTax(tax);
+  }
+
+  private static BigDecimal normalizeTax(BigDecimal tax) {
+    if (tax == null) {
+      return null;
+    }
+    BigDecimal rounded = tax.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros();
+    return rounded.scale() < 1
+        ? rounded.setScale(1, RoundingMode.UNNECESSARY)
+        : rounded;
   }
 
   @Override

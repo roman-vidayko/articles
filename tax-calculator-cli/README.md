@@ -5,14 +5,14 @@ Command-line application that reads stock operations from **stdin** and outputs 
 ## Design and Implementation
 
 - ***com.vidayko.tax.Application*** — the application entry point.
-- ***com.vidayko.tax.logic.Calculator*** — the main stateful logic component exposing a synchronized API method `calculate()`.  
-  Each call resets internal state (Quantity Held, Weighted Average Price, Accumulated Loss), ensuring deterministic and isolated calculations.
+- ***com.vidayko.tax.logic.Calculator*** — the core logic component exposing a thread-safe `calculate()` method.  
+  Each call uses isolated per-simulation state (Quantity Held, Weighted Average Price, Accumulated Loss), ensuring deterministic and thread-safe calculations.
 - ***com.vidayko.tax.logic.CompoundBigDecimal*** — a wrapper around `BigDecimal` used to centralize rounding, scale, and precision rules. Provides proxy arithmetic methods and enforces consistent numeric handling across all calculations.
 - ***package com.vidayko.tax.model*** — contains internal domain objects used in business logic (e.g., `Operation`, `TaxRecord`).
 
 ### Architectural Notes
 
-- The calculator is intentionally **stateful** per invocation to simplify weighted-average calculations and loss tracking across sequential operations.
+- The calculator keeps simulation state local per `calculate()` invocation, keeping the component thread-safe and isolated across sequential operations.
 - Parsing and serialization are isolated from the core logic, keeping calculation code free of I/O concerns.
 - The CLI interface supports UNIX-style pipelines:  
   `cat input.txt | capital-gains` for easy automation and scripting.
@@ -85,7 +85,7 @@ This uninstalls the `/opt/capital-gains/` and deletes the `capital-gains` comman
 Requires **Java 11+** (JRE or JDK).
 
 ```bash
-java -jar ./target/tax-calculator-cli-1.0-SNAPSHOT.jar < /home/user/projects/idea/tax-calculator-cli/src/test/resources/testcases/com/vidayko/tax/ApplicationTest/input.txt
+java -jar ./target/tax-calculator-cli-1.0-SNAPSHOT.jar < ./src/test/resources/testcases/com/vidayko/tax/ApplicationTest/input.txt
 ```
 
 ## Additional Notes

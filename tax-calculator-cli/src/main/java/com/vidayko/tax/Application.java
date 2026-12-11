@@ -1,14 +1,17 @@
 package com.vidayko.tax;
 
+import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.util.MinimalPrettyPrinter;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
+import com.fasterxml.jackson.databind.ObjectWriter;
+import com.vidayko.tax.logic.Calculator;
 import com.vidayko.tax.model.Operation;
 import com.vidayko.tax.model.TaxRecord;
-import com.vidayko.tax.logic.Calculator;
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -18,23 +21,31 @@ public class Application {
   private static final ObjectMapper MAPPER = new ObjectMapper().configure(
       DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS, true);
 
-  private final static Calculator calculator = new Calculator(0.20, 20000);
+  private static final ObjectWriter WRITER = MAPPER.writer(new MinimalPrettyPrinter() {
+    @Override
+    public void writeObjectFieldValueSeparator(JsonGenerator g) throws IOException {
+      g.writeRaw(": ");
+    }
+  });
+
+  private static final Calculator CALCULATOR = new Calculator(0.20, 20000);
 
   public static void main(String[] args) throws Exception {
     try (BufferedReader reader = new BufferedReader(
         new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
-      reader.lines().filter(line -> !line.trim().isEmpty()).map(Application::processLine)
-          .forEach(Application::outputLine);
+      String line;
+      while ((line = reader.readLine()) != null && !line.trim().isEmpty()) {
+        outputLine(processLine(line));
+      }
       System.out.flush();
     }
   }
 
-  private static List<TaxRecord> processLine(String cu) {
-    final List<Operation> operations;
+  private static List<TaxRecord> processLine(String line) {
     try {
-      operations = MAPPER.readValue(cu, new TypeReference<>() {
+      final List<Operation> operations = MAPPER.readValue(line, new TypeReference<>() {
       });
-      return calculator.calculate(operations);
+      return CALCULATOR.calculate(operations);
     } catch (JsonProcessingException e) {
       throw new RuntimeException(e);
     }
@@ -42,7 +53,8 @@ public class Application {
 
   private static void outputLine(List<TaxRecord> taxes) {
     try {
-      System.out.println(MAPPER.writeValueAsString(taxes).replace("\":", "\": "));
+      System.out.print(WRITER.writeValueAsString(taxes));
+      System.out.print('\n');
     } catch (JsonProcessingException e) {
       throw new RuntimeException(e);
     }
