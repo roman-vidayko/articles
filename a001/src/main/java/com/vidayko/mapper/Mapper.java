@@ -6,10 +6,12 @@
 package com.vidayko.mapper;
 
 /**
- * @param <Source>> Source
- * @param <T>       Target
+ * Maps a {@link Source} instance to a target object of type {@code T}.
+ *
+ * @param <S> source type
+ * @param <T> target type
  */
-public interface Mapper<Source, T> {
+public interface Mapper<S extends Source, T> {
 
-  T map(Source source);
+  T map(S source);
 }

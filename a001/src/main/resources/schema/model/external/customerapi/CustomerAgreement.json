@@ -17,7 +17,7 @@
     },
     "agreementDate": {
       "type": "string",
-      "format": "date-time",
+      "format": "date",
       "description": "Agreement date"
     }
   }

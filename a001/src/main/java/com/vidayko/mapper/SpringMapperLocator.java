@@ -5,60 +5,137 @@
 
 package com.vidayko.mapper;
 
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.Objects;
+import java.util.Set;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.core.ResolvableType;
 import org.springframework.stereotype.Service;
+import org.springframework.util.ClassUtils;
 
 @Service
 public class SpringMapperLocator implements MapperLocator {
 
-  private final Map<Class<Source>, Mapper<? extends Source, ?>> mappers = new HashMap<>();
+  private final Map<MapperKey, RegisteredMapper> mappersByKey = new HashMap<>();
+  private final Map<Class<?>, List<RegisteredMapper>> mappersBySource = new HashMap<>();
 
-  @Autowired
   public SpringMapperLocator(List<Mapper<? extends Source, ?>> mappers) {
+    Objects.requireNonNull(mappers, "mappers must not be null");
     mappers.forEach(this::register);
   }
 
   private void register(Mapper<? extends Source, ?> mapper) {
-    mappers.put(getSourceType(mapper), mapper);
+    Objects.requireNonNull(mapper, "mapper must not be null");
+    Class<?> targetClass = AopUtils.getTargetClass(mapper);
+    ResolvableType mapperType = ResolvableType.forClass(targetClass).as(Mapper.class);
+    Class<?> sourceType = mapperType.getGeneric(0).resolve();
+    Class<?> targetType = mapperType.getGeneric(1).resolve();
+
+    if (sourceType == null || targetType == null || !Source.class.isAssignableFrom(sourceType)) {
+      throw new IllegalStateException(
+          "Unable to resolve Mapper<S, T> types for " + targetClass.getName());
+    }
+
+    MapperKey key = new MapperKey(sourceType, targetType);
+    if (mappersByKey.containsKey(key)) {
+      throw new IllegalStateException(
+          "Duplicate mapper registered for " + sourceType.getName() + " -> " + targetType.getName());
+    }
+
+    RegisteredMapper entry = new RegisteredMapper(sourceType, targetType, mapper);
+    mappersByKey.put(key, entry);
+    mappersBySource.computeIfAbsent(sourceType, ignored -> new ArrayList<>()).add(entry);
   }
 
   @Override
+  @SuppressWarnings("unchecked")
   public <T> T map(Source source) {
-    Optional<Mapper<Source, T>> mapper = locateMapper(source);
-    if (mapper.isEmpty()) {
-      throw new IllegalArgumentException("No mapper available for " + source.getClass());
+    if (source == null) {
+      throw new IllegalArgumentException("Source must not be null");
     }
-    return mapper.get().map(source);
+
+    for (Class<?> candidate : candidateTypes(source.getClass())) {
+      List<RegisteredMapper> matches = mappersBySource.get(candidate);
+      if (matches == null || matches.isEmpty()) {
+        continue;
+      }
+      if (matches.size() > 1) {
+        throw new IllegalStateException(
+            "Multiple mappers found for " + candidate.getName() + "; specify targetType");
+      }
+      return (T) invoke(matches.get(0).mapper(), source);
+    }
+
+    throw new IllegalArgumentException("No mapper available for " + source.getClass().getName());
   }
 
-  private <T> Optional<Mapper<Source, T>> locateMapper(Source source) {
-    final Optional<Class<?>> sourceInterface = Arrays.stream(source.getClass().getInterfaces())
-        .findFirst();
-    if (sourceInterface.isPresent()) {
-      if (mappers.containsKey(sourceInterface.get())) {
-        return Optional.ofNullable((Mapper<Source, T>) mappers.get(sourceInterface.get()));
-      } else {
-        return Optional.ofNullable((Mapper<Source, T>) mappers.get(source.getClass()));
+  @Override
+  public <T> T map(Source source, Class<T> targetType) {
+    if (source == null) {
+      throw new IllegalArgumentException("Source must not be null");
+    }
+    if (targetType == null) {
+      throw new IllegalArgumentException("Target type must not be null");
+    }
+
+    for (Class<?> candidate : candidateTypes(source.getClass())) {
+      RegisteredMapper exact = mappersByKey.get(new MapperKey(candidate, targetType));
+      if (exact != null) {
+        return targetType.cast(invoke(exact.mapper(), source));
+      }
+
+      List<RegisteredMapper> bySource = mappersBySource.get(candidate);
+      if (bySource != null) {
+        List<RegisteredMapper> assignable = bySource.stream()
+            .filter(entry -> targetType.isAssignableFrom(entry.targetType()))
+            .toList();
+        if (assignable.size() == 1) {
+          return targetType.cast(invoke(assignable.get(0).mapper(), source));
+        }
+        if (assignable.size() > 1) {
+          throw new IllegalStateException(
+              "Multiple mappers found for " + candidate.getName() + " -> " + targetType.getName());
+        }
       }
     }
-    return Optional.empty();
+
+    throw new IllegalArgumentException(
+        "No mapper available for " + source.getClass().getName() + " -> " + targetType.getName());
   }
 
   @SuppressWarnings("unchecked")
-  private Class<Source> getSourceType(Mapper<? extends Source, ?> mapper) {
-    Type[] interfaces = mapper.getClass().getGenericInterfaces();
-    for (Type type : interfaces) {
-      if (type instanceof ParameterizedType parameterizedType) {
-        return (Class<Source>) parameterizedType.getActualTypeArguments()[0];
+  private <S extends Source, T> T invoke(Mapper<? extends Source, ?> mapper, Source source) {
+    return ((Mapper<S, T>) mapper).map((S) source);
+  }
+
+  private Set<Class<?>> candidateTypes(Class<?> runtimeClass) {
+    Set<Class<?>> candidates = new LinkedHashSet<>();
+    candidates.add(runtimeClass);
+    for (Class<?> iface : ClassUtils.getAllInterfacesForClassAsSet(runtimeClass)) {
+      if (Source.class.isAssignableFrom(iface) && iface != Source.class) {
+        candidates.add(iface);
       }
     }
-    throw new IllegalStateException("The source type is not supported");
+    for (Class<?> superClass = runtimeClass.getSuperclass();
+        superClass != null && superClass != Object.class;
+        superClass = superClass.getSuperclass()) {
+      if (Source.class.isAssignableFrom(superClass)) {
+        candidates.add(superClass);
+      }
+    }
+    return candidates;
+  }
+
+  private record MapperKey(Class<?> sourceType, Class<?> targetType) {
+  }
+
+  private record RegisteredMapper(
+      Class<?> sourceType,
+      Class<?> targetType,
+      Mapper<? extends Source, ?> mapper) {
   }
 }

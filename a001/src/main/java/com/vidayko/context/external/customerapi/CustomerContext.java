@@ -6,7 +6,7 @@
 package com.vidayko.context.external.customerapi;
 
 import com.vidayko.mapper.Source;
-import com.vidayko.model.*;
+import com.vidayko.model.Agreement;
 
 public interface CustomerContext extends Source {
 
