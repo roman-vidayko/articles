@@ -6,7 +6,7 @@
     "serviceId",
     "serviceName",
     "serviceDescription",
-    "agreementID"
+    "agreement"
   ],
   "properties": {
     "serviceId": {

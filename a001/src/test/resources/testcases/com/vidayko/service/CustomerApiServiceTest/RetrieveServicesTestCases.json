@@ -2,7 +2,7 @@
   {
     "customerServices": [
       {
-        "serviceId": "1",
+        "serviceId": 1,
         "serviceName": "Service One",
         "serviceDescription": "Description of Service One",
         "agreement": {

@@ -13,13 +13,9 @@ import com.vidayko.model.external.customerapi.CustomerService;
 import com.vidayko.service.CustomerApiAdapter;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
-@Service
 public class CustomerApiServiceNoMapper {
 
-  @Autowired
   private CustomerApiAdapter customerApiAdapter;
 
   List<UserService> retrieveServices(Agreement agreement) {

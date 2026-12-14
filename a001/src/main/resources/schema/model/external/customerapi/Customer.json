@@ -7,7 +7,7 @@
     "firstName",
     "lastName",
     "dob",
-    "agreements"
+    "agreement"
   ],
   "properties": {
     "userName": {
